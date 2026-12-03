@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="apple-touch-icon" href="./apple-touch-icon.PNG">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>J-STREAM | 日本の無料ライブTV</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+:root{--ink:#20242b;--muted:#858b96;--line:#e9ebef;--bg:#f6f7f9;--accent:#4778ee;--soft:#edf2ff;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 5vw;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.02em}.logo{width:35px;height:35px;border-radius:11px;background:var(--accent);color:white;display:grid;place-items:center;font-size:18px}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.12em;margin-top:2px}
+.status{font-size:12px;color:#249765;display:flex;align-items:center;gap:7px}.dot{width:7px;height:7px;border-radius:50%;background:#2eb67d}
+main{max-width:1380px;margin:0 auto;padding:28px 5vw 60px}
+.hero{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:23px}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--accent);font-weight:800}.hero h1{font-size:clamp(25px,4vw,36px);margin:7px 0 5px;letter-spacing:-.04em}.hero p{margin:0;color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.85fr);gap:22px;align-items:start}
+.player-card,.list-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 5px 22px #20242b08}
+.video-wrap{aspect-ratio:16/9;background:#11151c;position:relative;display:grid;place-items:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain}
+#webFrame{display:none;position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.video-wrap.web-mode video{display:none}
+.video-wrap.web-mode #webFrame{display:block}
+.fullscreen-btn{position:absolute;right:12px;bottom:12px;z-index:4;width:38px;height:38px;border:1px solid #ffffff55;border-radius:10px;background:#111a;color:#fff;display:grid;place-items:center;cursor:pointer;padding:8px;backdrop-filter:blur(5px)}
+.fullscreen-btn[hidden]{display:none}
+/* Hide Safari/WebKit's native fullscreen icon when the control is exposed to CSS. */
+video::-webkit-media-controls-fullscreen-button{display:none!important}
+.fullscreen-btn svg{width:21px;height:21px;fill:currentColor}
+.video-wrap:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;background:#000}
+.video-wrap:fullscreen video{width:100%;height:100%}
+.placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#d9deea;gap:12px;text-align:center;padding:20px}
+.playmark{width:58px;height:58px;border-radius:50%;background:#ffffff1c;border:1px solid #ffffff30;display:grid;place-items:center;font-size:22px}
+.placeholder strong{font-size:15px}.placeholder span{font-size:12px;color:#aab2c1}
+.player-info{padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.now-label{font-size:10px;letter-spacing:.13em;color:var(--muted);font-weight:800}.channel-title{font-size:18px;font-weight:750;margin-top:4px}.channel-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.icon-btn{border:1px solid var(--line);background:#fff;border-radius:11px;width:42px;height:42px;font-size:19px;cursor:pointer;color:#687080}.icon-btn.active{color:#f2a72d;background:#fff9e9;border-color:#f5dfae}
+.list-card{padding:17px}.list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.list-head h2{font-size:16px;margin:0}.count{font-size:11px;color:var(--muted)}
+.search{width:100%;border:1px solid var(--line);background:#fafbfc;border-radius:11px;padding:12px 13px;font-size:13px;outline:none;margin-bottom:12px}.search:focus{border-color:#a9bdf8;background:#fff}
+.filters{display:flex;gap:7px;overflow:auto;padding-bottom:12px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.chip{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 11px;font-size:11px;color:#69717e;cursor:pointer}.chip.active{background:var(--soft);border-color:#d9e3ff;color:var(--accent);font-weight:700}
+.channel-list{display:flex;flex-direction:column;gap:5px;max-height:510px;overflow:auto}
+.channel{display:flex;align-items:center;gap:11px;padding:10px;border-radius:12px;border:1px solid transparent;cursor:pointer;min-width:0}.channel:hover{background:#f8f9fb}.channel.selected{background:#f1f5ff;border-color:#dfe7ff}
+.channel-logo{width:43px;height:43px;border:1px solid var(--line);border-radius:10px;background:#fff;display:grid;place-items:center;flex-shrink:0;overflow:hidden;color:#a0a6b0;font-weight:800;font-size:13px}.channel-logo img{width:100%;height:100%;object-fit:contain;padding:4px}
+.channel-meta{min-width:0;flex:1}.channel-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.channel-group{font-size:11px;color:var(--muted);margin-top:4px}.channel-fav{font-size:16px;color:#c4c8cf;padding:5px}.channel-fav.active{color:#f2a72d}
+.empty{padding:30px 10px;text-align:center;color:var(--muted);font-size:13px}
+.note{margin-top:18px;padding:14px 16px;border:1px solid #e8edf8;background:#f5f8ff;border-radius:13px;color:#68758d;font-size:11px;line-height:1.7}
+footer{text-align:center;color:#a0a6b0;font-size:10px;padding:25px 10px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#242a35;color:#fff;padding:11px 16px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10}.toast.show{opacity:1}
+@media(max-width:850px){main{padding:22px 4vw 40px}.layout{grid-template-columns:1fr}.channel-list{max-height:390px}.hero{align-items:start;flex-direction:column}.status{display:none}}
+@media(max-width:480px){header{height:60px;padding:0 4vw}.player-info{padding:14px}.channel-title{font-size:16px}.list-card{padding:14px;border-radius:15px}.player-card{border-radius:15px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">▶</div><div>J-STREAM<small>JAPAN LIVE TELEVISION</small></div></div>
+  <div class="status"><span class="dot"></span><span id="loadStatus">チャンネル情報を読み込み中</span></div>
+</header>
+<main>
+  <section class="hero">
+    <div><div class="eyebrow">LIVE TV · JAPAN</div><h1>いつものテレビを、ここから。</h1><p>日本の無料公開チャンネルをまとめたシンプルなライブTVプレイヤー。</p></div>
+  </section>
+  <div class="layout">
+    <section>
+      <div class="player-card">
+        <div class="video-wrap">
+          <video id="video" controls controlslist="nofullscreen" playsinline webkit-playsinline autoplay></video>
+          <iframe id="webFrame" title="サッカー配信サイト" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <button class="fullscreen-btn" id="fullscreenBtn" type="button" aria-label="全画面表示" title="全画面表示" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3h2V5h3V3zm8 0v2h3v3h2V5a2 2 0 0 0-2-2h-3zM3 16v3a2 2 0 0 0 2 2h3v-2H5v-3H3zm16 0v3h-3v2h3a2 2 0 0 0 2-2v-3h-2z"/></svg></button>
+          <div class="placeholder" id="placeholder"><strong>チャンネルを選択してください</strong><span>右側の一覧から視聴するチャンネルを選べます</span></div>
+        </div>
+        <div class="player-info">
+          <div><div class="now-label">NOW SELECTED</div><div class="channel-title" id="nowTitle">未選択</div><div class="channel-sub" id="nowGroup">日本のチャンネル</div></div>
+          <button class="icon-btn" id="mainFav" title="お気に入り" aria-label="お気に入り">☆</button>
+        </div>
+      </div>
+    </section>
+    <aside class="list-card">
+      <div class="list-head"><h2>チャンネル</h2><span class="count" id="count">読み込み中</span></div>
+      <input class="search" id="search" type="search" placeholder="チャンネル名で検索..." autocomplete="off">
+      <div class="filters" id="filters">
+        <button class="chip active" data-filter="all">すべて</button>
+        <button class="chip" data-filter="fav">お気に入り</button>
+        <button class="chip" data-filter="soccer">サッカー</button>
+      </div>
+      <div class="channel-list" id="channelList"><div class="empty">プレイリストを読み込んでいます…</div></div>
+    </aside>
+  </div>
+</main>
+<footer>J-STREAM · Playlist source: Free-TV/IPTV · Independent community project</footer>
+<div class="toast" id="toast"></div>
+<script>
+const PLAYLIST_URL='https://iptv-org.github.io/iptv/countries/jp.m3u';
+const video=document.getElementById('video'), listEl=document.getElementById('channelList');
+const webFrame=document.getElementById('webFrame'), videoWrap=document.querySelector('.video-wrap');
+const fullscreenBtn=document.getElementById('fullscreenBtn');
+let channels=[], selected=null, filter='all', hls=null;
+
+// Fullscreen control: kept separate from Safari's native playback controls.
+fullscreenBtn.addEventListener('click', async ()=>{
+ const wrap=document.querySelector('.video-wrap');
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();}
+  else if(wrap.requestFullscreen){await wrap.requestFullscreen();}
+  else if(video.webkitEnterFullscreen){video.webkitEnterFullscreen();}
+  else toast('このブラウザでは全画面表示に対応していません');
+ }catch(err){toast('全画面表示に切り替えられませんでした');}
+});
+
+// When Safari is sent to the background, request PiP if the browser permits it.
+// iOS may require the system's「ピクチャ・イン・ピクチャを自動的に開始」setting.
+let pipAttemptedForBackground=false;
+document.addEventListener('visibilitychange', async ()=>{
+ if(document.visibilityState==='visible'){pipAttemptedForBackground=false;return;}
+ if(document.visibilityState==='hidden' && !video.paused && !video.ended && !pipAttemptedForBackground){
+  pipAttemptedForBackground=true;
+  try{
+   if(document.pictureInPictureEnabled && video.requestPictureInPicture){
+    if(document.pictureInPictureElement!==video) await video.requestPictureInPicture();
+   }else if(video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode('picture-in-picture')){
+    if(video.webkitPresentationMode!=='picture-in-picture') video.webkitSetPresentationMode('picture-in-picture');
+   }
+  }catch(err){
+   // Browser/OS policy may block automatic PiP without a direct user gesture.
+  }
+ }
+});
+let favorites=new Set(JSON.parse(localStorage.getItem('jstream-favorites')||'[]'));
+const $=id=>document.getElementById(id);
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+function parseM3U(text){
+ const lines=text.replace(/\r/g,'').split('\n');let pending=null;const out=[];
+ for(const raw of lines){const line=raw.trim();if(!line)continue;
+  if(line.startsWith('#EXTINF:')){
+   const name=line.split(',').slice(1).join(',').trim()||'名称未設定';
+   const attr=k=>{const m=line.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:''};
+   pending={name,logo:attr('tvg-logo'),group:attr('group-title')||'日本',id:attr('tvg-id'),number:attr('tvg-chno')};
+  }else if(!line.startsWith('#')&&pending){
+   if(/^https?:\/\//i.test(line)&&!/\[NO PUBLIC STREAM\]/i.test(line)&&/\.m3u8?(\?|#|$)/i.test(line)){
+    out.push({...pending,url:line});
+   }
+   pending=null;
+  }
+ }
+ return out;
+}
+function safeImage(url){return /^https?:\/\//i.test(url||'')?url:''}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ const shown=channels.filter(c=>(filter!=='fav'||favorites.has(c.url))&&(!q||(c.name+' '+c.group+' '+c.number).toLowerCase().includes(q)));
+ $('count').textContent=shown.length+' / '+channels.length+'局';
+ if(!shown.length){listEl.innerHTML='<div class="empty">該当するチャンネルがありません</div>';return}
+ listEl.innerHTML='';
+ shown.forEach(c=>{
+  const item=document.createElement('div');item.className='channel'+(selected?.url===c.url?' selected':'');
+  const logo=document.createElement('div');logo.className='channel-logo';
+  const src=safeImage(c.logo);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.onerror=()=>{logo.textContent=c.name.slice(0,2)};logo.append(img)}else logo.textContent=c.name.slice(0,2);
+  const meta=document.createElement('div');meta.className='channel-meta';
+  const nm=document.createElement('div');nm.className='channel-name';nm.textContent=c.name;
+  const gp=document.createElement('div');gp.className='channel-group';gp.textContent=c.number?c.group+' · '+c.number:c.group;
+  meta.append(nm,gp);
+  const fav=document.createElement('button');fav.className='channel-fav'+(favorites.has(c.url)?' active':'');fav.textContent=favorites.has(c.url)?'★':'☆';fav.title='お気に入り';
+  fav.onclick=e=>{e.stopPropagation();toggleFav(c);};
+  item.append(logo,meta,fav);item.onclick=()=>play(c);listEl.append(item);
+ });
+}
+function toggleFav(c){
+ if(favorites.has(c.url))favorites.delete(c.url);else favorites.add(c.url);
+ localStorage.setItem('jstream-favorites',JSON.stringify([...favorites]));render();updateMainFav();
+}
+function updateMainFav(){
+ const active=selected&&favorites.has(selected.url);$('mainFav').classList.toggle('active',!!active);$('mainFav').textContent=active?'★':'☆';$('mainFav').disabled=!selected;
+}
+function play(c){
+  selected=c;
+  $('nowTitle').textContent=c.name;
+  $('nowGroup').textContent=c.group+(c.number?' · '+c.number:'');
+  $('placeholder').style.display='none';
+  fullscreenBtn.hidden=false;
+  updateMainFav();render();
+
+  if(hls){hls.destroy();hls=null}
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+
+  if(c.type==='web'){
+    videoWrap.classList.add('web-mode');
+    webFrame.src=c.url;
+    toast('サッカーサイトを読み込んでいます');
+    return;
+  }
+
+  videoWrap.classList.remove('web-mode');
+  webFrame.src='about:blank';
+  if(video.canPlayType('application/vnd.apple.mpegurl')){
+    video.src=c.url;
+    video.play().catch(()=>toast('再生ボタンを押して再生してください'));
+  }else if(window.Hls&&Hls.isSupported()){
+    hls=new Hls({enableWorker:true});hls.loadSource(c.url);hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>toast('再生ボタンを押して再生してください')));
+    hls.on(Hls.Events.ERROR,(event,data)=>{if(data.fatal)toast('このチャンネルを再生できません。別のチャンネルをお試しください')});
+  }else toast('このブラウザはHLS再生に対応していません');
+}
+$('mainFav').onclick=()=>selected&&toggleFav(selected);
+$('search').addEventListener('input',render);
+$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===b));render()});
+async function init(){
+ try{
+  const res=await fetch(PLAYLIST_URL,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);
+  const text=await res.text();channels=parseM3U(text);
+  $('loadStatus').textContent=channels.length+'チャンネルを取得';
+  if(!channels.length)throw new Error('有効な配信URLが見つかりません');
+  render();
+ }catch(err){
+  $('loadStatus').textContent='読み込みに失敗';
+  listEl.innerHTML='<div class="empty">プレイリストを取得できませんでした。<br><br>通信環境を確認するか、時間をおいて再読み込みしてください。<br><br><button class="chip" onclick="location.reload()">再読み込み</button></div>';
+  $('count').textContent='取得失敗';console.error(err);
+ }
+}
+updateMainFav();init();
+</script>
+</body>
+</html>
